@@ -1,0 +1,28 @@
+{
+  "name": "cloud-native-deployment-processing-platform",
+  "version": "1.0.0",
+  "description": "Cloud-Native Deployment & Processing Platform: upload a campus energy CSV, a worker computes hourly totals through S3 and SQS, and the jobs page shows recovery from worker failure.",
+  "private": true,
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test \"test/*.test.js\"",
+    "sample": "node scripts/generate-sample.js samples/campus-energy-sample.csv"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.1178.0",
+    "@aws-sdk/client-sqs": "^3.1178.0",
+    "@aws-sdk/s3-request-presigner": "^3.1178.0",
+    "express": "^5.3.0",
+    "multer": "^2.5.0",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "pg-mem": "^3.0.14"
+  }
+}

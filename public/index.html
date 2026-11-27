@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Cloud-Native Deployment &amp; Processing Platform</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <header>
+      <div>
+        <h1>Cloud-Native Deployment &amp; Processing Platform</h1>
+        <p class="subtitle">Campus energy readings: hourly totals and peak hour, processed through S3 and SQS</p>
+      </div>
+      <div class="badges" id="badges"></div>
+    </header>
+
+    <main>
+      <section class="card">
+        <h2>New job</h2>
+        <form id="upload-form">
+          <label class="file">
+            <span>CSV file</span>
+            <input type="file" name="file" accept=".csv,text/csv" required />
+          </label>
+          <button type="submit">Upload and process</button>
+        </form>
+        <p class="hint">
+          Format: <code>timestamp,building,meter_id,kwh</code>. No file at hand?
+          <a href="/samples/campus-energy-sample.csv" download>Download the sample</a>.
+        </p>
+        <p class="message" id="form-message" role="status"></p>
+      </section>
+
+      <section class="card">
+        <div class="card-title">
+          <h2>Jobs</h2>
+          <span class="refresh" id="refresh-note">updates every 2 s</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Job</th>
+                <th>File</th>
+                <th>Status</th>
+                <th>Attempts</th>
+                <th>Worker</th>
+                <th>Peak hour</th>
+                <th>Result</th>
+              </tr>
+            </thead>
+            <tbody id="jobs"></tbody>
+          </table>
+        </div>
+        <p class="empty" id="empty">No jobs yet. Upload a CSV to start one.</p>
+      </section>
+    </main>
+
+    <script src="/app.js" type="module"></script>
+  </body>
+</html>
