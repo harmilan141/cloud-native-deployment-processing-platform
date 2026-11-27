@@ -38,6 +38,19 @@ export function createWorker({ store, storage, queue, config, logger, name = con
     try {
       await sleep(config.processingDelayMs);
 
+      if (job.simulateFailure && job.attempts === 1) {
+        // The failure demo: behave like a worker that crashed mid-job. It
+        // simply stops without deleting the message. Nothing else is needed:
+        // SQS makes the message visible again after the visibility timeout
+        // and the next attempt (maybe on the other worker) completes the job.
+        await store.markRetrying(
+          jobId,
+          `Simulated worker failure on attempt 1 (${name}). The message was not deleted, so SQS will deliver the same job again.`,
+        );
+        logger.warn("simulated worker failure", { jobId, attempt: job.attempts, worker: name });
+        return "simulated-failure";
+      }
+
       const csv = (await storage.get(job.inputKey)).toString("utf8");
       const summary = summarizeEnergyCsv(csv);
       const keys = resultKeys(jobId);

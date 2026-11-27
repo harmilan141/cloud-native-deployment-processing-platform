@@ -23,6 +23,10 @@
             <span>CSV file</span>
             <input type="file" name="file" accept=".csv,text/csv" required />
           </label>
+          <label class="check" title="The first attempt fails on purpose; SQS delivers the job again and the next attempt completes it">
+            <input type="checkbox" name="simulateFailure" value="true" />
+            Simulate worker failure
+          </label>
           <button type="submit">Upload and process</button>
         </form>
         <p class="hint">
