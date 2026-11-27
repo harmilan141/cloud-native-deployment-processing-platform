@@ -1,0 +1,4 @@
+# Store every text file with Linux line endings: deploy.sh runs on Linux,
+# and a Windows line ending there breaks bash.
+* text=auto eol=lf
+*.sh text eol=lf

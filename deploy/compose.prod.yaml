@@ -1,0 +1,75 @@
+# What runs on the EC2 instance. deploy.sh copies this file to
+# /opt/platform/compose.yaml and starts it with:
+#   IMAGE=<ECR image>:<commit> APP_VERSION=<commit> docker compose up -d
+# The other values (bucket, queue URL, database password) are in
+# /opt/platform/.env, written once by the instance's first-boot script.
+#
+#   postgres  : job records and computed summaries
+#   api       : jobs page + HTTP API on port 80
+#   worker x2 : take jobs from SQS, read input from S3, write results to S3
+#
+# AWS credentials come from the instance role (no keys in any file).
+
+name: cndp
+
+x-app-env: &app-env
+  STORE: postgres
+  STORAGE: s3
+  QUEUE: sqs
+  DATABASE_URL: postgres://platform:${POSTGRES_PASSWORD:?missing in .env}@postgres:5432/platform
+  AWS_REGION: ${AWS_REGION:?missing in .env}
+  S3_BUCKET: ${S3_BUCKET:?missing in .env}
+  SQS_QUEUE_URL: ${SQS_QUEUE_URL:?missing in .env}
+  APP_VERSION: ${APP_VERSION:-unknown}
+  MAX_ATTEMPTS: ${MAX_ATTEMPTS:-3}
+  PROCESSING_DELAY_MS: ${PROCESSING_DELAY_MS:-3000}
+
+x-app: &app
+  image: ${IMAGE:?set IMAGE to the ECR image}
+  restart: unless-stopped
+  depends_on:
+    postgres: { condition: service_healthy }
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "3" }
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: platform
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?missing in .env}
+      POSTGRES_DB: platform
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U platform -d platform"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  api:
+    <<: *app
+    environment:
+      <<: *app-env
+      MODE: api
+    ports:
+      - "80:3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+
+  worker:
+    <<: *app
+    environment:
+      <<: *app-env
+      MODE: worker
+    # Two workers take jobs from the same queue in parallel.
+    deploy:
+      replicas: ${WORKER_REPLICAS:-2}
+
+volumes:
+  postgres-data:
